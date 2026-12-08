@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+packaging/Output/
+*.spec.bak
+.pytest_cache/
+# Never commit study material or personal indexes
+my-study-folder/
+*.sqlite3

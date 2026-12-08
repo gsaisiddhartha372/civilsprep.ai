@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+python-pptx>=1.0
+pyinstaller>=6.11

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>CivilsPrep.ai</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><span class="logo">U</span><div><b>CivilsPrep.ai</b><small>Offline study assistant</small></div></div>
+  <nav>
+    <button data-tab="library" class="active">📚 My library</button>
+    <button data-tab="ask">💬 Ask</button>
+    <button data-tab="summary">📝 Summarise</button>
+    <button data-tab="mcq">✅ MCQ practice</button>
+    <button data-tab="answer">✍️ Answer writing</button>
+    <button data-tab="settings">⚙️ Settings</button>
+  </nav>
+  <div class="status" id="status">Checking Ollama…</div>
+  <div class="privacy" id="privacy">🔒 100% offline. Your documents never leave this computer.</div>
+</aside>
+
+<main>
+  <!-- Library -->
+  <section id="tab-library" class="tab active">
+    <h1>My library</h1>
+    <p class="lead">Choose a folder with your notes, NCERTs, newspapers or books. CivilsPrep.ai reads Word, PDF (including scanned), Notepad, PowerPoint, Excel, EPUB, web pages, images and more, then builds a private index on this computer.</p>
+    <p class="muted" id="file-types"></p>
+    <div class="card row">
+      <div class="grow"><label>Study folder</label><div id="folder" class="mono">Not chosen yet</div></div>
+      <button id="btn-folder" class="secondary">Choose folder</button>
+      <button id="btn-index">Index my documents</button>
+    </div>
+    <div id="index-progress" class="progress hidden"><div class="bar"></div><span></span></div>
+    <div id="index-result"></div>
+    <div class="card">
+      <div class="row"><h2 class="grow">Indexed documents <span id="doc-count" class="muted"></span></h2>
+        <button id="btn-rebuild" class="link">Rebuild index</button></div>
+      <table id="doc-table"><thead><tr><th>Name</th><th>Pages/sections</th><th>Chunks</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- Ask -->
+  <section id="tab-ask" class="tab">
+    <h1>Ask your documents</h1>
+    <p class="lead">Answers come only from your own material, with numbered citations you can check.</p>
+    <div class="card">
+      <textarea id="ask-q" rows="3" placeholder="e.g. What are the discretionary powers of the Governor?"></textarea>
+      <div class="row"><label>Search in</label><select id="ask-doc" class="doc-select"><option value="">All documents</option></select>
+        <span class="grow"></span><button id="btn-ask">Ask</button></div>
+    </div>
+    <div id="ask-out"></div>
+  </section>
+
+  <!-- Summary -->
+  <section id="tab-summary" class="tab">
+    <h1>Summarise a document</h1>
+    <p class="lead">Get revision notes with key facts, Prelims pointers and Mains angles.</p>
+    <div class="card">
+      <div class="row"><label>Document</label><select id="sum-doc" class="doc-select grow"></select></div>
+      <input id="sum-style" placeholder="Optional: e.g. focus on economic data, or make it a one-page note">
+      <div class="row"><span class="muted grow">Long books take a few minutes on CPU.</span><button id="btn-sum">Summarise</button></div>
+    </div>
+    <div id="sum-progress" class="progress hidden"><div class="bar"></div><span></span></div>
+    <div id="sum-out"></div>
+  </section>
+
+  <!-- MCQ -->
+  <section id="tab-mcq" class="tab">
+    <h1>MCQ practice</h1>
+    <p class="lead">Prelims-style questions generated from your documents.</p>
+    <div class="card">
+      <input id="mcq-topic" placeholder="Topic, e.g. Fundamental Duties (leave empty to use a whole document)">
+      <div class="row">
+        <label>From</label><select id="mcq-doc" class="doc-select"><option value="">All documents</option></select>
+        <label>Questions</label><select id="mcq-n"><option>5</option><option>10</option><option>15</option></select>
+        <label>Level</label><select id="mcq-level"><option value="easy">Easy</option><option value="moderate" selected>Moderate</option><option value="UPSC-level hard">Hard</option></select>
+        <span class="grow"></span><button id="btn-mcq">Generate</button>
+      </div>
+    </div>
+    <div id="mcq-out"></div>
+  </section>
+
+  <!-- Answer writing -->
+  <section id="tab-answer" class="tab">
+    <h1>Answer writing practice</h1>
+    <p class="lead">Write a Mains answer and get structured feedback checked against your material.</p>
+    <div class="card">
+      <div class="row"><input id="ans-topic" class="grow" placeholder="Topic for a practice question, e.g. Cooperative federalism">
+        <button id="btn-genq" class="secondary">Give me a question</button></div>
+      <label>Question</label>
+      <textarea id="ans-q" rows="2" placeholder="Type or generate a question"></textarea>
+      <div class="row"><label>Word limit</label><select id="ans-words"><option>150</option><option selected>250</option></select>
+        <span class="grow"></span><span id="timer" class="mono">⏱ 00:00</span>
+        <button id="btn-timer" class="secondary">Start timer</button></div>
+      <textarea id="ans-text" rows="14" placeholder="Write your answer here…"></textarea>
+      <div class="row"><span id="ans-count" class="muted grow">0 words</span><button id="btn-eval">Evaluate my answer</button></div>
+    </div>
+    <div id="ans-out"></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="tab-settings" class="tab">
+    <h1>Settings</h1>
+    <div class="card">
+      <h2>1. Where the AI runs</h2>
+      <select id="set-provider"></select>
+      <div id="offline-note" class="okbox">🔒 Offline: everything stays on this computer.</div>
+      <div id="cloud-box" class="cloudbox hidden">
+        <b>☁ This option sends your text online.</b>
+        Your question and the matching parts of your documents are sent to <span id="cloud-name"></span>
+        to write the answer. Your full files are never uploaded, and your search index stays on this PC.
+        The provider may charge you for usage under your own account.
+        <label class="check"><input type="checkbox" id="set-consent"> I understand and want to use this online service</label>
+      </div>
+      <div id="custom-box" class="row hidden"><label>Server address</label>
+        <input id="set-base" class="grow" placeholder="http://127.0.0.1:1234/v1">
+        <span class="muted">LM Studio: :1234/v1 · llama.cpp: :8080/v1 · Jan: :1337/v1</span></div>
+      <div id="key-box" class="row hidden"><label>API key</label>
+        <input id="set-key" type="password" class="grow" autocomplete="off" placeholder="Paste your key">
+        <button id="btn-key" class="secondary">Save key</button>
+        <button id="btn-key-del" class="link">Remove</button>
+        <button id="btn-key-get" class="link">Get a key ↗</button>
+        <span id="key-state" class="pill"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Chat model (writes answers, MCQs and feedback)</h2>
+      <div class="row"><input id="set-chat" class="grow" list="model-options" placeholder="Model name">
+        <datalist id="model-options"></datalist>
+        <button id="btn-load-models" class="secondary">Show available models</button>
+        <button id="btn-pull" class="secondary">Download (Ollama)</button></div>
+      <div id="installed-box"><label>Installed on this PC (Ollama)</label><div id="installed-list" class="chips"></div></div>
+      <div id="remote-box" class="hidden"><label>Available from this provider</label><div id="remote-list" class="chips scroll"></div></div>
+      <details id="curated-box"><summary>Recommended Ollama models by RAM</summary><div id="model-list"></div>
+        <p class="muted">Any model from the <a href="#" data-url="https://ollama.com/library">Ollama library</a> works: type its name and click Download.</p></details>
+    </div>
+
+    <div class="card">
+      <h2>3. Search model (indexes your documents)</h2>
+      <div class="row"><select id="set-embed-provider"></select>
+        <input id="set-embed" class="grow" list="embed-options"><datalist id="embed-options"></datalist>
+        <button id="btn-pull-embed" class="secondary">Download (Ollama)</button></div>
+      <p class="muted">Tip: keep this on Ollama so your whole library is indexed offline, even if you use an online chat model.
+        Use <b>bge-m3</b> for Hindi notes. Changing the search model means re-indexing your library.</p>
+    </div>
+    <div id="pull-progress" class="progress hidden"><div class="bar"></div><span></span></div>
+
+    <div class="card">
+      <h2>4. Answer quality</h2>
+      <div class="row"><label>Reranker</label>
+        <select id="set-reranker"><option value="">Off</option></select>
+        <span id="rr-state" class="pill"></span>
+        <button id="btn-rr" class="secondary">Download reranker (one time)</button></div>
+      <p class="muted">A reranker re-reads the best 30 passages together with your question and keeps the ones
+        that really answer it. Strongly recommended: better answers for well under a second of extra time.</p>
+      <label class="check"><input type="checkbox" id="set-mq"> Smarter search for vague questions
+        (the AI rewrites your question 3 ways first; adds one model call)</label>
+    </div>
+
+    <div class="card">
+      <h2>5. Speed and reading</h2>
+      <label class="check"><input type="checkbox" id="set-cpu"> Run Ollama on CPU only (safest, works on every laptop)</label>
+      <label class="check"><input type="checkbox" id="set-ocr"> Read scanned PDF pages and images (offline OCR, slower)</label>
+      <label class="check"><input type="checkbox" id="set-hindi"> Hindi OCR (needs the free Tesseract app) <span id="tess-state" class="pill"></span></label>
+      <div class="row"><label>Sources per answer</label><input id="set-topk" type="number" min="2" max="12">
+        <label>Context size</label><select id="set-ctx"><option>2048</option><option>4096</option><option>8192</option><option>16384</option></select></div>
+      <div class="row"><span class="grow"></span><button id="btn-save">Save settings</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Privacy</h2>
+      <ul class="plain">
+        <li>No account, no telemetry, no analytics.</li>
+        <li>Offline by default. Online providers work only after you choose one, add your own key and tick "I understand".</li>
+        <li>API keys stay on this computer<span id="key-enc"></span> and are never shown again or logged.</li>
+        <li>Your index, settings and keys are stored in <span id="data-dir" class="mono"></span>. Delete that folder to remove everything.</li>
+      </ul>
+      <p class="muted">CivilsPrep.ai <span id="version"></span> · MIT License · Open source. An independent community project, not affiliated with or endorsed by the Union Public Service Commission or the Government of India.</p>
+    </div>
+  </section>
+</main>
+<div id="toast" class="hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

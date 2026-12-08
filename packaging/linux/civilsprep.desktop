@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CivilsPrep.ai
+Comment=Offline AI study assistant for UPSC aspirants
+Exec=AppRun
+Icon=civilsprep
+Categories=Education;
+Terminal=false

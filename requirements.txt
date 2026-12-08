@@ -1,0 +1,15 @@
+# Runtime (Windows, macOS and Linux)
+pywebview>=5.3
+pywebview[pyside6]>=5.3; sys_platform == "linux"   # PySide6 is LGPL (PyQt6 would be GPL)
+pypdf>=5.0
+pypdfium2>=4.30
+python-docx>=1.1
+openpyxl>=3.1
+striprtf>=0.0.26
+numpy>=2.1
+pillow>=10.4
+# Offline OCR for scanned PDFs and images (English models are bundled in the wheel)
+rapidocr>=3.0
+onnxruntime>=1.20
+# Local reranker (cross-encoder) tokenizer
+tokenizers>=0.20

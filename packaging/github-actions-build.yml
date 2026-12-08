@@ -1,0 +1,76 @@
+# Builds installers for Windows, macOS (Apple Silicon + Intel) and Linux.
+# The files are attached to the workflow run as downloadable artifacts.
+# Nothing is published or released automatically.
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r requirements-dev.txt onnx
+      - run: python -m pytest -q tests
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build
+        shell: pwsh
+        run: .\packaging\build.ps1 -SkipTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CivilsPrep.ai-Windows
+          path: packaging/Output/*.exe
+
+  macos:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15        # Apple Silicon (M1/M2/M3/M4)
+            label: AppleSilicon
+          - runner: macos-15-intel  # Intel Macs
+            label: Intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: SKIP_TESTS=1 bash packaging/build_macos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CivilsPrep.ai-macOS-${{ matrix.label }}
+          path: dist/*.dmg
+
+  linux:
+    needs: test
+    runs-on: ubuntu-22.04   # older glibc = runs on more distributions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: sudo apt-get update && sudo apt-get install -y libfuse2 libxcb-cursor0 libegl1 libxkbcommon-x11-0
+      - run: SKIP_TESTS=1 bash packaging/build_linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CivilsPrep.ai-Linux
+          path: |
+            dist/*.AppImage
+            dist/*.deb
