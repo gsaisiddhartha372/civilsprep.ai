@@ -1,6 +1,6 @@
 # Builds installers for Windows, macOS (Apple Silicon + Intel) and Linux.
 # The files are attached to the workflow run as downloadable artifacts.
-# Nothing is published or released automatically.
+# A version tag also creates a DRAFT release; nothing is published until you click Publish.
 name: build
 
 on:
@@ -16,8 +16,8 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - run: pip install -r requirements-dev.txt onnx
       - run: python -m pytest -q tests
@@ -26,8 +26,8 @@ jobs:
     needs: test
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -50,8 +50,8 @@ jobs:
             label: Intel
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - run: SKIP_TESTS=1 bash packaging/build_macos.sh
       - uses: actions/upload-artifact@v4
@@ -63,8 +63,8 @@ jobs:
     needs: test
     runs-on: ubuntu-22.04   # older glibc = runs on more distributions
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - run: sudo apt-get update && sudo apt-get install -y libfuse2 libxcb-cursor0 libegl1 libxkbcommon-x11-0
       - run: SKIP_TESTS=1 bash packaging/build_linux.sh
@@ -74,3 +74,27 @@ jobs:
           path: |
             dist/*.AppImage
             dist/*.deb
+
+  # When a version tag (e.g. v0.2.0) is pushed, collect all installers into a
+  # DRAFT GitHub Release. Review it on GitHub and click "Publish release".
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: installers/*
+          body: |
+            Download the file for your computer, then follow the install steps in the README.
+            - Windows: CivilsPrep.ai-Setup-*.exe
+            - Mac (Apple Silicon M1-M4): *macOS-arm64.dmg  ·  Mac (Intel): *macOS-x86_64.dmg
+            - Linux: *.AppImage (any distro) or *.deb (Ubuntu/Debian)
+            You also need the free Ollama app: https://ollama.com/download
